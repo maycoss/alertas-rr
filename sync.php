@@ -34,8 +34,19 @@ if (isset($_GET['token']) && $_GET['token'] === 'ms_radar_deploy_9921') {
         copy($v2Dir . '/lib.php', $alertasDir . '/lib.php');
     }
 
-    // 2. Copia recursiva de alertas/ para radar/
-    rcopy($alertasDir, $radarDir);
+    // 2. Copia arquivos chave diretamente para radar tambem
+    if (file_exists($v2Dir . '/index.php')) {
+        copy($v2Dir . '/index.php', $radarDir . '/index.php');
+    }
+    if (file_exists($v2Dir . '/lib_lotes.php')) {
+        copy($v2Dir . '/lib_lotes.php', $radarDir . '/lib_lotes.php');
+    }
+    if (file_exists($v2Dir . '/lib.php')) {
+        copy($v2Dir . '/lib.php', $radarDir . '/lib.php');
+    }
+    if (file_exists($v2Dir . '/email_templates.php')) {
+        copy($v2Dir . '/email_templates.php', $radarDir . '/email_templates.php');
+    }
 
     // 3. Atualiza config.php dentro de radar/
     if (file_exists($radarDir . '/config.php')) {
