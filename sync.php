@@ -47,6 +47,18 @@ if (isset($_GET['token']) && $_GET['token'] === 'ms_radar_deploy_9921') {
     if (file_exists($v2Dir . '/email_templates.php')) {
         copy($v2Dir . '/email_templates.php', $radarDir . '/email_templates.php');
     }
+    if (file_exists($v2Dir . '/robots.txt')) {
+        copy($v2Dir . '/robots.txt', $radarDir . '/robots.txt');
+    }
+    if (file_exists($v2Dir . '/sitemap.php')) {
+        copy($v2Dir . '/sitemap.php', $radarDir . '/sitemap.php');
+    }
+    if (file_exists($v2Dir . '/llms.php')) {
+        copy($v2Dir . '/llms.php', $radarDir . '/llms.php');
+    }
+    if (file_exists($v2Dir . '/radar_htaccess')) {
+        copy($v2Dir . '/radar_htaccess', $radarDir . '/.htaccess');
+    }
 
     // 3. Atualiza config.php dentro de radar/
     if (file_exists($radarDir . '/config.php')) {

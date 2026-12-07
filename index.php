@@ -396,6 +396,87 @@ foreach (alLotesFontes() as $f => $nome) $fita[] = [$nome, alCfg('lotes_ok_' . $
 $fita[] = ['PNCP + Receita', alCfg('fontes_ok'), 36];
 $fita[] = ['Busca com IA', alCfg('ultima_verificacao'), 8 * 24];
 $hoje_curto = (int)date('j') . ' ' . alMesCurto(date('n')) . ' ' . date('Y');
+
+// Perguntas frequentes — fonte única para o HTML visível e para o JSON-LD (FAQPage)
+$faq_itens = [
+    [
+        'q' => 'O que o Radar RR monitora?',
+        'a' => 'O Radar RR monitora diariamente lotes de imóveis (apartamentos, casas, terrenos, prédios e galpões) e veículos em leilão nos 15 municípios de Roraima, além de editais de credenciamento de leiloeiro oficial no estado.',
+    ],
+    [
+        'q' => 'De onde vêm os lotes e editais?',
+        'a' => 'Os lotes e editais são colhidos nas fontes oficiais e nos leiloeiros que atuam em Roraima, incluindo TJRR, TRF1, Caixa, bancos, Receita Federal (SLE), PublicJud, PNCP e leiloeiros locais como Amazonas Leilões, WR Leilões, Spy Leilões e Garimpia.',
+    ],
+    [
+        'q' => 'Com que frequência o Radar é atualizado?',
+        'a' => 'O Radar RR é atualizado todos os dias em edições numeradas, com conferência periódica das fontes oficiais e dos leiloeiros locais.',
+    ],
+    [
+        'q' => 'Como recebo alertas de um município ou bairro?',
+        'a' => 'Na sala do operador do Radar RR, é possível escolher as categorias de interesse e definir termos para vigiar — como município, bairro, condomínio ou rua — para acompanhar as oportunidades correspondentes.',
+    ],
+    [
+        'q' => 'O Radar vende os lotes ou participa do leilão?',
+        'a' => 'Não. O Radar RR é um monitor informativo que reúne e organiza os lotes e editais publicados nas fontes oficiais e nos sites dos leiloeiros. Cada lote traz o link direto para o leiloeiro ou órgão responsável. Para leilões conduzidos pelo Leiloeiro Público Oficial Mayco Santos (JUCERR 006/17), acesse https://maycosantos.lel.br.',
+    ],
+];
+
+$ld_list_items = [];
+$pos = 1;
+foreach ($lotes as $l) {
+    $item_ld = [
+        '@type'    => 'ListItem',
+        'position' => $pos++,
+        'name'     => trim((string)($l['titulo'] ?? '')),
+    ];
+    if (!empty($l['link'])) {
+        $item_ld['url'] = trim((string)$l['link']);
+    }
+    $desc_partes = [];
+    if (!empty($l['categoria'])) $desc_partes[] = alLoteCatNome($l['categoria']);
+    if (!empty($l['municipio'])) $desc_partes[] = $l['municipio'] . '/RR';
+    if ($desc_partes) {
+        $item_ld['description'] = implode(' · ', $desc_partes);
+    }
+    $ld_list_items[] = $item_ld;
+}
+
+$ld_faq_entities = [];
+foreach ($faq_itens as $fq) {
+    $ld_faq_entities[] = [
+        '@type' => 'Question',
+        'name'  => $fq['q'],
+        'acceptedAnswer' => [
+            '@type' => 'Answer',
+            'text'  => $fq['a'],
+        ],
+    ];
+}
+
+$json_ld = [
+    '@context' => 'https://schema.org',
+    '@graph'   => [
+        [
+            '@type'       => 'WebSite',
+            '@id'         => 'https://radar.maycosantos.lel.br/#website',
+            'name'        => 'Radar RR — Monitor de Leilões em Roraima',
+            'url'         => 'https://radar.maycosantos.lel.br/',
+            'description' => 'Lotes de leilão em Roraima (imóveis e veículos do TJRR, TRF1, Caixa, bancos e leiloeiros locais) e editais de credenciamento de leiloeiros oficiais em RR.',
+            'inLanguage'  => 'pt-BR',
+        ],
+        [
+            '@type'           => 'ItemList',
+            'name'            => "Lotes em leilão em Roraima — Edição nº {$edicao} · {$hoje_curto}",
+            'description'     => 'Lotes de imóveis e veículos em leilão em Roraima na edição do dia.',
+            'numberOfItems'   => count($lotes),
+            'itemListElement' => $ld_list_items,
+        ],
+        [
+            '@type'      => 'FAQPage',
+            'mainEntity' => $ld_faq_entities,
+        ],
+    ],
+];
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -406,6 +487,7 @@ $hoje_curto = (int)date('j') . ' ' . alMesCurto(date('n')) . ' ' . date('Y');
 <meta name="description" content="Lotes de leilão em Roraima (imóveis e veículos do TJRR, TRF1, Caixa, bancos e leiloeiros locais) e editais de credenciamento de leiloeiros oficiais em RR.">
 <meta name="robots" content="index,follow">
 <meta name="theme-color" content="#030304">
+<script type="application/ld+json"><?= json_encode($json_ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='1'%3E%3Cstop stop-color='%23EA580C'/%3E%3Cstop offset='1' stop-color='%23F7931A'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23030304'/%3E%3Cpath d='m30 12 14 14-6 6-14-14zM37 29 20 46M14 54h24' stroke='url(%23g)' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1239,6 +1321,24 @@ details.guardados li>span:first-child{font:400 12px/1.4 var(--f-mono);color:var(
         </div>
       </div>
     <?php endif; ?>
+    </div>
+  </div>
+</section>
+
+<section class="secao" id="faq">
+  <div class="dentro">
+    <header class="sec-topo">
+      <p class="sec-kicker">// Dúvidas</p>
+      <h2>Perguntas frequentes</h2>
+      <p class="sec-sub">Como funciona o monitoramento diário de leilões e editais em Roraima</p>
+    </header>
+    <div class="faq-lista" style="display:grid;gap:14px">
+      <?php foreach ($faq_itens as $fq): ?>
+      <details class="bloco" style="padding:18px 22px">
+        <summary style="cursor:pointer;font:600 16px/1.4 var(--f-titulo);color:var(--luz);list-style:none"><?= e($fq['q']) ?></summary>
+        <p style="margin-top:12px;font-size:14.5px;line-height:1.65;color:var(--poeira);text-align:justify;hyphens:auto;-webkit-hyphens:auto"><?= e($fq['a']) ?></p>
+      </details>
+      <?php endforeach; ?>
     </div>
   </div>
 </section>
