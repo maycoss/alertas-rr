@@ -59,6 +59,10 @@ if (isset($_GET['token']) && $_GET['token'] === 'ms_radar_deploy_9921') {
     if (file_exists($v2Dir . '/radar_htaccess')) {
         copy($v2Dir . '/radar_htaccess', $radarDir . '/.htaccess');
     }
+    if (file_exists($v2Dir . '/BingSiteAuth.xml')) {
+        copy($v2Dir . '/BingSiteAuth.xml', $radarDir . '/BingSiteAuth.xml');
+        copy($v2Dir . '/BingSiteAuth.xml', $publicHtml . '/BingSiteAuth.xml');
+    }
 
     // 3. Atualiza config.php dentro de radar/
     if (file_exists($radarDir . '/config.php')) {
