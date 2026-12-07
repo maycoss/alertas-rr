@@ -4,7 +4,11 @@ require_once __DIR__ . '/config.php';
 header('Content-Type: text/plain; charset=UTF-8');
 
 $pdo = alDb();
-$lotes = alLotesAbertos();
+$lotes = [];
+foreach ($pdo->query("SELECT * FROM lotes WHERE oculto=0")->fetchAll(PDO::FETCH_ASSOC) as $l) {
+    if (!alLoteVisivel($l)) continue;
+    $lotes[] = $l;
+}
 $abertos = [];
 foreach ($pdo->query("SELECT * FROM editais ORDER BY criado_em DESC")->fetchAll(PDO::FETCH_ASSOC) as $ed) {
     if (!empty($ed['oculto']) || alEditalVencido($ed)) continue;
