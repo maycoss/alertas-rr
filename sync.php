@@ -53,6 +53,9 @@ if (isset($_GET['token']) && $_GET['token'] === 'ms_radar_deploy_9921') {
     if (file_exists($v2Dir . '/sitemap.php')) {
         copy($v2Dir . '/sitemap.php', $radarDir . '/sitemap.php');
     }
+    if (file_exists($v2Dir . '/llms.txt')) {
+        copy($v2Dir . '/llms.txt', $radarDir . '/llms.txt');
+    }
     if (file_exists($v2Dir . '/llms.php')) {
         copy($v2Dir . '/llms.php', $radarDir . '/llms.php');
     }

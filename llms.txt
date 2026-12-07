@@ -1,0 +1,63 @@
+# Radar RR — Monitor Diário de Leilões em Roraima
+
+> Monitor diário de leilões em Roraima (imóveis e veículos do TJRR, TRF1, Caixa, bancos e leiloeiros locais) e editais de credenciamento de leiloeiro em Roraima.
+
+Gerado em 06/12/2026 a partir do conteúdo público do site — conteúdo dinâmico (estoque/lotes/edição/preços do dia) precisa ser regenerado periodicamente.
+
+
+## Sobre
+
+O Radar RR monitora diariamente leilões em Roraima e editais de credenciamento de leiloeiros. A página inicial exibe a edição do dia, com o resumo de lotes por município, a lista de editais abertos e a origem dos dados com o tempo desde a última verificação de cada fonte.
+
+- Site: https://radar.maycosantos.lel.br/
+- Responsável: Mayco Silva dos Santos — Leiloeiro Público Oficial JUCERR 006/17
+
+## Edição nº 133 — 6 de dezembro de 2026 (conteúdo do dia da geração)
+
+- 26 lotes em Roraima e 5 editais abertos.
+- Por município: Boa Vista 18 lotes e 5 editais; Caracaraí 3; Caroebe 1; Alto Alegre, Amajari, Bonfim, Cantá, Iracema, Mucajaí, Normandia, Pacaraima, Rorainópolis, São João da Baliza, São Luiz e Uiramutã: 0 lotes cada.
+- Por tipo: 12 terrenos, 9 imóveis, 3 outros bens, 1 veículo e 1 casa.
+- No mapa: 22 imóveis georreferenciados, sendo 16 com endereço exato e 6 com localização aproximada.
+
+### Editais abertos (na edição nº 133)
+
+- TJRR — Credenciamento de leiloeiros (edital no PNCP): prazo 30/12/2026.
+- TRT-11 — 7º procedimento de credenciamento de leiloeiros (Edital 16/2026): prazo 15/12/2026.
+- MGI — Credenciamento de leiloeiros (Edital 01/2026): prazo aberto.
+- Boa Vista — Inexigibilidade de licitação 05943030000155-1-000125/2026 (credenciamento de leiloeiro).
+- TJRR — Credenciamento permanente de leiloeiros.
+
+A edição também listava 10 editais "a conferir" (aguardando verificação) e 6 editais expirados ou arquivados.
+
+### Fontes monitoradas (com o tempo desde a última verificação, na edição nº 133)
+
+- Amazonas Leilões, WR Leilões, Spy Leilões, Garimpia, Receita (SLE) e PublicJud: há 4 horas.
+- PNCP e Receita: há 10 dias.
+- WR Leilões: há 11 dias.
+- Busca com IA: ontem.
+
+## Perguntas frequentes
+
+### O que é o Radar RR?
+
+Um monitor diário de leilões em Roraima. Ele acompanha leilões de imóveis e veículos do TJRR, TRF1, Caixa, bancos e leiloeiros locais, e editais de credenciamento de leiloeiro em Roraima.
+
+### Como as fontes são verificadas?
+
+Cada fonte tem um tempo de última verificação exibido na edição. A página mostra quando cada fonte foi checada pela última vez.
+
+### O que são os editais de credenciamento?
+
+São os editais pelos quais tribunais e órgãos públicos credenciam leiloeiros oficiais para conduzir seus leilões. O Radar lista os editais abertos, os que ainda precisam ser conferidos e os expirados ou arquivados.
+
+### Como acessar os lotes?
+
+A edição do dia traz o resumo por município e tipo de bem, com o mapa de imóveis georreferenciados. Os lotes completos ficam nas fontes originais (TJRR, TRF1, Caixa, bancos e leiloeiros locais).
+
+### O conteúdo é atualizado com que frequência?
+
+Diariamente. Cada edição é numerada e datada; a edição nº 133 é de 6 de dezembro de 2026.
+
+## Páginas
+
+- https://radar.maycosantos.lel.br/ (edição do dia)
