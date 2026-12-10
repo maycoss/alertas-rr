@@ -69,8 +69,9 @@ function alLotesFontes() {
         'wr'        => 'WR Leilões',
         'spy'       => 'Spy Leilões',
         'garimpia'  => 'Garimpia',
-        'receita'   => 'Receita Federal (SLE)',
-        'publicjud' => 'PublicJud',
+        'receita'    => 'Receita Federal (SLE)',
+        'publicjud'  => 'PublicJud',
+        'martelando' => 'Martelando',
     ];
 }
 
@@ -907,6 +908,103 @@ function alLotesPublicJud($limite) {
     return [$itens, true];
 }
 
+/**
+ * Raspador de Imóveis em Leilão do portal Martelando exclusivo para Roraima (uf=RR)
+ */
+function alLotesMartelando($limite) {
+    $url = 'https://www.martelando.com.br/imoveis?uf=RR';
+    $ch = curl_init($url);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36');
+    curl_setopt($ch, CURLOPT_TIMEOUT, 15);
+    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+    $html = curl_exec($ch);
+    $err = curl_error($ch);
+    curl_close($ch);
+
+    if (!$html && $err) {
+        throw new Exception("Falha de conexão com Martelando: " . $err);
+    }
+
+    $itens = [];
+    if ($html && preg_match_all('~<article\b[^>]*class="[^"]*cartao[^"]*"[^>]*>(.*?)</article>~is', $html, $cards)) {
+        $meses = [
+            'jan' => '01', 'fev' => '02', 'mar' => '03', 'abr' => '04',
+            'mai' => '05', 'jun' => '06', 'jul' => '07', 'ago' => '08',
+            'set' => '09', 'out' => '10', 'nov' => '11', 'dez' => '12',
+        ];
+        foreach ($cards[1] as $card) {
+            if (!preg_match('~<a[^>]+href="(/imovel/[^"]+)"[^>]*class="cartao-link"~is', $card, $mLink)
+                && !preg_match('~class="cartao-link"[^>]+href="(/imovel/[^"]+)"~is', $card, $mLink)) {
+                continue;
+            }
+            $link = 'https://www.martelando.com.br' . $mLink[1];
+
+            $titulo = '';
+            if (preg_match('~<h3[^>]*>(.*?)</h3>~is', $card, $mTit)) {
+                $titulo = html_entity_decode(trim(strip_tags($mTit[1])), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            }
+            if ($titulo === '') continue;
+
+            $foto = '';
+            if (preg_match('~<img[^>]+src="([^"]+)"~is', $card, $mImg)) {
+                $foto = $mImg[1];
+                if (strpos($foto, 'http') !== 0) {
+                    $foto = 'https://www.martelando.com.br' . '/' . ltrim($foto, '/');
+                }
+            }
+
+            $local = '';
+            if (preg_match('~<p[^>]*class="cartao-local"[^>]*>(.*?)</p>~is', $card, $mLoc)) {
+                $local = html_entity_decode(trim(strip_tags($mLoc[1])), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            }
+
+            $tipoTxt = '';
+            if (preg_match('~<p[^>]*class="cartao-tipo"[^>]*>(.*?)</p>~is', $card, $mTipo)) {
+                $tipoTxt = mb_strtolower(trim(strip_tags($mTipo[1])), 'UTF-8');
+            }
+            $cat = 'imovel';
+            if (strpos($tipoTxt, 'apartamento') !== false) $cat = 'apartamento';
+            elseif (strpos($tipoTxt, 'casa') !== false) $cat = 'casa';
+            elseif (strpos($tipoTxt, 'terreno') !== false || strpos($tipoTxt, 'lote') !== false) $cat = 'terreno';
+            elseif (strpos($tipoTxt, 'comercial') !== false || strpos($tipoTxt, 'galp') !== false || strpos($tipoTxt, 'prédio') !== false) $cat = 'predio';
+
+            $valorLance = 0;
+            if (preg_match('~R\$\s*(?:&nbsp;|\xC2\xA0|\s)*([\d\.]+(?:,\d{2})?)~u', $card, $mVal)) {
+                $v = str_replace(['.', ','], ['', '.'], $mVal[1]);
+                $valorLance = (float)$v;
+            }
+
+            $dataLeilao = null;
+            if (preg_match('~(\d{1,2})\s+de\s+([a-z]{3})\s+de\s+(\d{4})~iu', $card, $mDt)) {
+                $mKey = mb_strtolower($mDt[2], 'UTF-8');
+                if (isset($meses[$mKey])) {
+                    $dataLeilao = sprintf('%04d-%s-%02d', (int)$mDt[3], $meses[$mKey], (int)$mDt[1]);
+                }
+            }
+
+            $mun = function_exists('alMunicipioRR') ? (alMunicipioRR($local . ' ' . $titulo) ?: 'Boa Vista') : 'Boa Vista';
+
+            $itens[] = [
+                'fonte'           => 'martelando',
+                'link'            => $link,
+                'titulo'          => $titulo,
+                'descricao'       => $local ? ($titulo . ' · ' . $local) : $titulo,
+                'categoria'       => $cat,
+                'municipio'       => $mun,
+                'foto'            => $foto,
+                'valor_lance'     => $valorLance,
+                'valor_avaliacao' => 0,
+                'data_leilao'     => $dataLeilao,
+                'visto_em'        => date('Y-m-d H:i:s'),
+            ];
+        }
+    }
+
+    return [$itens, true];
+}
+
 /*
  * $regional = edital de fora de RR: so entra o lote guardado em recinto de RR.
  * Separada de proposito: da para testar com um edital de outro estado.
@@ -1216,7 +1314,7 @@ function alVarrerLotes() {
     $res = ['rr' => 0, 'novos' => 0, 'avisar' => [], 'erros' => [], 'parciais' => []];
 
     $coletados = []; $falhas = 0;
-    foreach (['amazonas' => 'alLotesAmazonas', 'wr' => 'alLotesWR', 'spy' => 'alLotesSpy', 'garimpia' => 'alLotesGarimpia', 'receita' => 'alLotesReceita', 'publicjud' => 'alLotesPublicJud'] as $f => $fn) {
+    foreach (['amazonas' => 'alLotesAmazonas', 'wr' => 'alLotesWR', 'spy' => 'alLotesSpy', 'garimpia' => 'alLotesGarimpia', 'receita' => 'alLotesReceita', 'publicjud' => 'alLotesPublicJud', 'martelando' => 'alLotesMartelando'] as $f => $fn) {
         try {
             [$itens, $completo] = $fn($limite);
             $coletados[$f] = $itens;
