@@ -942,6 +942,76 @@ details.guardados li>span:first-child{font:400 12px/1.4 var(--f-mono);color:var(
   html{scroll-behavior:auto}
   .btn:hover,.bloco:hover{transform:none}
 }
+
+/* ---------- auditoria e refinamentos responsivos (mobile e tablet, preservando desktop >1024px) ---------- */
+@media (max-width:1024px){
+  .flutuante.f1{left:0}
+  .flutuante.f2{right:0}
+  .flutuante.f3{left:4%}
+}
+@media (max-width:767px){
+  .topo .dentro{height:auto;min-height:60px;padding-top:10px;padding-bottom:10px;flex-wrap:wrap;gap:8px 12px}
+  .marca{font-size:16px}
+  .topo-nav{order:3;flex-basis:100%;margin-left:0;display:flex;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;gap:6px;padding-bottom:2px;scrollbar-width:none}
+  .topo-nav::-webkit-scrollbar{display:none}
+  .topo-nav a:not(.essencial){display:inline-flex}
+  .topo-nav a{flex:none;display:inline-flex;align-items:center;min-height:38px;padding:0 12px;font-size:11px;letter-spacing:.1em;background:rgba(255,255,255,.04);border:1px solid var(--fio)}
+  .vivo{margin-left:auto;padding:7px 10px}
+  .vivo span{display:inline;font-size:10px}
+  .capa{padding:36px 0 44px}
+  .secao{padding:48px 0}
+  .sec-topo{margin-bottom:28px;gap:8px 16px}
+  .lotes{gap:20px}
+  .lote-onde{flex-wrap:wrap;gap:6px 8px}
+  .edital-meta{gap:8px 14px;overflow-wrap:anywhere}
+  .mapa-ruas .leaflet-popup-content{width:min(280px,calc(100vw - 72px))!important}
+  .fontes{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+  .rodape{padding:40px 0 32px}
+  .rodape-pe{flex-direction:column;gap:8px;margin-top:28px}
+}
+@media (max-width:560px){
+  .filtro{top:108px}
+  .filtro-in{max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center;gap:8px 10px;padding:8px 12px;font-size:12px}
+  .prazo{white-space:normal;line-height:1.35;font-size:11px;padding:6px 12px}
+  .edital{padding:18px 16px}
+  details.guardados{padding:4px 14px}
+  details.guardados li{gap:6px;overflow-wrap:anywhere}
+  .sub-cadeia{margin:36px 0 20px}
+}
+@media (max-width:480px){
+  h1{font-size:clamp(32px,9.2vw,44px);line-height:1.04}
+  .cracha{max-width:100%;flex-wrap:wrap;font-size:10.5px;padding:8px 12px;margin-bottom:18px}
+  .lead{font-size:15px;line-height:1.65;margin-top:16px}
+  .mira{margin-top:24px}
+  .mira fieldset{gap:8px}
+  .chip{min-height:42px;padding:0 12px;font-size:13px;gap:7px}
+  .campo-linha{flex-direction:column;align-items:stretch;gap:10px}
+  .campo-linha .btn{width:100%}
+  .flutuantes{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+  .flutuante{padding:10px 8px;text-align:center;align-items:center}
+  .flutuante b{font-size:21px}
+  .flutuante span{font-size:9px;letter-spacing:.06em;line-height:1.25}
+  .lote-corpo{padding:16px}
+  .lote-tit{font-size:17.5px}
+  .lote-valores dd{font-size:16px}
+  .lote-valores .forte{font-size:18px}
+  .pracas li{gap:6px 10px;font-size:11px}
+  details.outros>summary{padding:14px 16px}
+  .outros-tit{font-size:17px;gap:10px}
+  .vistas{width:100%;display:flex}
+  .vista{flex:1;padding:0 10px;font-size:10.5px}
+  .situacao{grid-template-columns:1fr;gap:2px}
+  .situacao dd{margin-bottom:10px}
+  .registro li{grid-template-columns:1fr;gap:4px}
+  .painel-vidro{padding:18px 16px}
+  .faq-lista details{padding:16px!important}
+}
+@media (max-width:375px){
+  .vivo span{display:none}
+  .vivo{padding:7px}
+  .flutuante b{font-size:19px}
+  .fita-item{padding:12px 18px;font-size:11px}
+}
 </style>
 </head>
 <body>
