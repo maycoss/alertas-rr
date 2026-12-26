@@ -3,6 +3,11 @@ require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/mapa_rr.php';
 
 $is_admin = alAdmin();   // abre a sessao
+if (!$is_admin && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+    header_remove('Pragma');
+    header_remove('Expires');
+    header('Cache-Control: public, max-age=300, stale-while-revalidate=60');
+}
 $msg = ''; $erro = '';
 
 // ============ ACOES (POST -> grava -> volta por GET, sem reenvio no F5) ============
@@ -223,7 +228,8 @@ function alCardLote(array $l, $admin) {
 <article class="bloco lote<?= $l['termo'] ? ' lote-vigiado' : '' ?>" data-mun-item data-mun="<?= e($l['municipio']) ?>">
   <a class="lote-foto" href="<?= e($l['link']) ?>" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
     <span class="lote-ph"><?= alIcone($cat) ?></span>
-    <?php if (strpos((string)$l['foto'], 'http') === 0): ?><img src="<?= e($l['foto']) ?>" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"><?php endif; ?>
+    <?php $alt_lote = trim((string)$l['titulo']) . (!empty($l['municipio']) ? ', ' . $l['municipio'] . '/RR' : '') . ' — leilão'; ?>
+    <?php if (strpos((string)$l['foto'], 'http') === 0): ?><img src="<?= e($l['foto']) ?>" alt="<?= e($alt_lote) ?>" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"><?php endif; ?>
     <span class="selos">
       <?php if ($urg): ?><span class="selo selo-brasa"><i class="ping"></i>Encerra <?= e(alQuando($l['data_leilao'])) ?></span>
       <?php elseif ($novo): ?><span class="selo"><i class="ping"></i>Novo</span><?php endif; ?>
@@ -283,7 +289,8 @@ function alPopupLote(array $l) {
     $rua = $l['geo'] === 'endereco' ? $end['rua'] : '';
     ob_start(); ?>
 <div class="pop">
-  <?php if (strpos((string)$l['foto'], 'http') === 0): ?><img class="pop-foto" src="<?= e($l['foto']) ?>" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><?php endif; ?>
+  <?php $alt_pop = trim((string)$l['titulo']) . (!empty($l['municipio']) ? ', ' . $l['municipio'] . '/RR' : '') . ' — leilão'; ?>
+  <?php if (strpos((string)$l['foto'], 'http') === 0): ?><img class="pop-foto" src="<?= e($l['foto']) ?>" alt="<?= e($alt_pop) ?>" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><?php endif; ?>
   <div class="pop-corpo">
     <p class="pop-cat"><?= e(alLoteCatNome($l['categoria'])) ?><?= $desc >= 5 ? ' · −' . $desc . '%' : '' ?><?= $l['termo'] ? ' · vigiado' : '' ?></p>
     <p class="pop-tit"><a href="<?= e($l['link']) ?>" target="_blank" rel="noopener"><?= e($l['titulo']) ?></a></p>
@@ -311,8 +318,11 @@ $sel    = alLotesSelecao();
 $termos = alLotesTermos();
 
 $lotes = [];
+$corr_acentos = ['Cacari' => 'Caçari', 'Centenario' => 'Centenário', 'Operario' => 'Operário', 'Caracarai' => 'Caracaraí', 'Mucajai' => 'Mucajaí', 'Rorainopolis' => 'Rorainópolis', 'Uiramuta' => 'Uiramutã'];
 foreach ($pdo->query("SELECT * FROM lotes WHERE oculto=0")->fetchAll(PDO::FETCH_ASSOC) as $l) {
     if (!alLoteVisivel($l)) continue;
+    $l['titulo'] = strtr((string)$l['titulo'], $corr_acentos);
+    if (!empty($l['bairro'])) $l['bairro'] = strtr((string)$l['bairro'], $corr_acentos);
     $l['termo']   = alLoteTermo($l, $termos);
     $l['na_mira'] = $l['termo'] !== '' || alLoteNaSelecao($l['categoria'], $sel);
     $l['x']       = json_decode($l['extra'] ?: '[]', true) ?: [];
@@ -453,15 +463,36 @@ foreach ($faq_itens as $fq) {
     ];
 }
 
+$og_img = 'https://maycosantos.lel.br/assets/logos/android-chrome-512x512.png';
+foreach ($lotes as $l_og) {
+    if (strpos((string)($l_og['foto'] ?? ''), 'http') === 0) { $og_img = $l_og['foto']; break; }
+}
+
 $json_ld = [
     '@context' => 'https://schema.org',
     '@graph'   => [
+        [
+            '@type'       => 'Organization',
+            '@id'         => 'https://radar.maycosantos.lel.br/#organization',
+            'name'        => 'Mayco Santos — Leiloeiro Público Oficial (JUCERR 006/17)',
+            'url'         => 'https://maycosantos.lel.br/',
+            'logo'        => 'https://maycosantos.lel.br/assets/logos/android-chrome-512x512.png',
+        ],
         [
             '@type'       => 'WebSite',
             '@id'         => 'https://radar.maycosantos.lel.br/#website',
             'name'        => 'Radar RR — Monitor de Leilões em Roraima',
             'url'         => 'https://radar.maycosantos.lel.br/',
             'description' => 'Lotes de leilão em Roraima (imóveis e veículos do TJRR, TRF1, Caixa, bancos e leiloeiros locais) e editais de credenciamento de leiloeiros oficiais em RR.',
+            'inLanguage'  => 'pt-BR',
+            'publisher'   => ['@id' => 'https://radar.maycosantos.lel.br/#organization'],
+        ],
+        [
+            '@type'       => 'WebPage',
+            '@id'         => 'https://radar.maycosantos.lel.br/#webpage',
+            'url'         => 'https://radar.maycosantos.lel.br/',
+            'name'        => 'Radar RR · Monitor de Leilões em Roraima',
+            'isPartOf'    => ['@id' => 'https://radar.maycosantos.lel.br/#website'],
             'inLanguage'  => 'pt-BR',
         ],
         [
@@ -486,6 +517,18 @@ $json_ld = [
 <title>Radar RR · Monitor de Leilões em Roraima</title>
 <meta name="description" content="Lotes de leilão em Roraima (imóveis e veículos do TJRR, TRF1, Caixa, bancos e leiloeiros locais) e editais de credenciamento de leiloeiros oficiais em RR.">
 <meta name="robots" content="index,follow">
+<link rel="canonical" href="https://radar.maycosantos.lel.br/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="Radar RR">
+<meta property="og:title" content="Radar RR · Monitor de Leilões em Roraima">
+<meta property="og:description" content="Lotes de leilão em Roraima (imóveis e veículos do TJRR, TRF1, Caixa, bancos e leiloeiros locais) e editais de credenciamento de leiloeiros oficiais em RR.">
+<meta property="og:url" content="https://radar.maycosantos.lel.br/">
+<meta property="og:image" content="<?= e($og_img) ?>">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Radar RR · Monitor de Leilões em Roraima">
+<meta name="twitter:description" content="Lotes de leilão em Roraima (imóveis e veículos do TJRR, TRF1, Caixa, bancos e leiloeiros locais) e editais de credenciamento de leiloeiros oficiais em RR.">
+<meta name="twitter:image" content="<?= e($og_img) ?>">
 <meta name="theme-color" content="#030304">
 <script type="application/ld+json"><?= json_encode($json_ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='1'%3E%3Cstop stop-color='%23EA580C'/%3E%3Cstop offset='1' stop-color='%23F7931A'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23030304'/%3E%3Cpath d='m30 12 14 14-6 6-14-14zM37 29 20 46M14 54h24' stroke='url(%23g)' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -1040,7 +1083,7 @@ details.guardados li>span:first-child{font:400 12px/1.4 var(--f-mono);color:var(
   <div class="dentro capa-in">
     <div>
       <p class="cracha"><i class="ping"></i>Edição nº <?= $edicao ?> · <?= e($hoje_curto) ?></p>
-      <h1>Radar <span class="grad-texto">de Oportunidades.</span></h1>
+      <h1>Leilões em Roraima — <span class="grad-texto">Radar RR</span></h1>
       <p class="lead">Lotes de imóveis e veículos e editais de credenciamento de leiloeiro, colhidos todo dia nas fontes oficiais e nos leiloeiros que atuam no estado. É por eles que o <b>TJRR</b>, o <b>TRF1</b>, a <b>Caixa</b> e os bancos vendem o que vai a leilão aqui.</p>
 
       <form method="post" class="mira" id="mira">
@@ -1085,7 +1128,7 @@ details.guardados li>span:first-child{font:400 12px/1.4 var(--f-mono);color:var(
                 $c = $por_mun[$m['nome']];
                 $cls = $c['mira'] ? ' tem-mira' : ($c['lotes'] ? ' tem-lote' : '');
                 $desc = $m['nome'] . ': ' . $c['mira'] . ' na mira, ' . $c['lotes'] . ' lote(s) em leilão, ' . $c['editais'] . ' edital(is) aberto(s)'; ?>
-              <path class="mun<?= $cls ?>" d="<?= $m['d'] ?>" data-mun="<?= e($m['nome']) ?>" tabindex="0" role="button" aria-pressed="false" aria-label="<?= e($desc) ?>"><title><?= e($desc) ?></title></path>
+              <path class="mun<?= $cls ?>" d="<?= $m['d'] ?>" data-mun="<?= e($m['nome']) ?>" tabindex="0" role="button" aria-pressed="false" aria-label="<?= e($desc) ?>"></path>
             <?php endforeach; ?>
             </g>
             <g aria-hidden="true">
@@ -1145,7 +1188,7 @@ details.guardados li>span:first-child{font:400 12px/1.4 var(--f-mono);color:var(
   <div class="dentro">
     <header class="sec-topo">
       <p class="sec-kicker">// 01 · Radar de lotes</p>
-      <h2>Na mira</h2>
+      <h2>Lotes em leilão em Roraima</h2>
       <p class="sec-sub"><?= e(ucfirst($frase_mira)) ?></p>
       <span class="sec-conta"><?= count($mira) ?> lote<?= count($mira) === 1 ? '' : 's' ?></span>
     </header>
@@ -1186,7 +1229,7 @@ details.guardados li>span:first-child{font:400 12px/1.4 var(--f-mono);color:var(
   <div class="dentro">
     <header class="sec-topo">
       <p class="sec-kicker">// 02 · Mapa dos imóveis</p>
-      <h2>Onde fica cada um</h2>
+      <h2>Leilões por município em Roraima</h2>
       <p class="sec-sub">Os imóveis do radar no mapa de ruas · toque no alfinete para ver valor, data e o link do leiloeiro</p>
       <span class="sec-conta"><?= count($pinos) ?> no mapa</span>
     </header>
@@ -1212,7 +1255,7 @@ details.guardados li>span:first-child{font:400 12px/1.4 var(--f-mono);color:var(
   <div class="dentro">
     <header class="sec-topo">
       <p class="sec-kicker">// <?= $n_ed ?> · Credenciamento</p>
-      <h2>Editais abertos</h2>
+      <h2>Editais de credenciamento de leiloeiros abertos</h2>
       <p class="sec-sub">Chamamentos de leiloeiro oficial e leilões da Receita em Roraima · só o que ainda está no prazo</p>
       <span class="sec-conta"><?= count($abertos) ?> aberto<?= count($abertos) === 1 ? '' : 's' ?></span>
     </header>

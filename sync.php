@@ -47,6 +47,9 @@ if (isset($_GET['token']) && $_GET['token'] === 'ms_radar_deploy_9921') {
     if (file_exists($v2Dir . '/email_templates.php')) {
         copy($v2Dir . '/email_templates.php', $radarDir . '/email_templates.php');
     }
+    if (file_exists($v2Dir . '/termos.php')) {
+        copy($v2Dir . '/termos.php', $radarDir . '/termos.php');
+    }
     if (file_exists($v2Dir . '/robots.txt')) {
         copy($v2Dir . '/robots.txt', $radarDir . '/robots.txt');
     }
