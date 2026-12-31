@@ -807,6 +807,73 @@ function alTjrrCredenciamentosAbertos() {
     return $itens;
 }
 
+/**
+ * Busca direta no PNCP por editais de leiloeiro com status=recebendo_proposta em RR.
+ * Captura credenciamentos abertos de longo prazo (mesmo publicados há mais de 180 dias).
+ */
+function alPncpBuscaAbertosRR() {
+    $url = 'https://pncp.gov.br/api/search/?q=leiloeiro&tipos_documento=edital&ordenacao=-data&pagina=1&tam_pagina=50&status=recebendo_proposta&ufs=RR';
+    $ch = curl_init($url);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36');
+    curl_setopt($ch, CURLOPT_TIMEOUT, 20);
+    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+    $raw = curl_exec($ch);
+    $err = curl_error($ch);
+    curl_close($ch);
+
+    if (!$raw && $err) {
+        throw new Exception('Falha ao consultar busca PNCP: ' . $err);
+    }
+    $j = json_decode((string)$raw, true);
+    if (!is_array($j) || !isset($j['items'])) {
+        return [];
+    }
+
+    $itens = [];
+    foreach ($j['items'] as $it) {
+        $orgao = trim((string)($it['orgao_nome'] ?? ''));
+        $unid  = trim((string)($it['unidade_nome'] ?? ''));
+        $mun   = trim((string)($it['municipio_nome'] ?? ''));
+        $uf    = trim((string)($it['uf'] ?? 'RR'));
+        if ($unid !== '' && stripos($orgao, $unid) === false) {
+            $orgao .= ' · ' . $unid;
+        }
+        if ($mun !== '') {
+            $orgao .= ' — ' . $mun . '/' . $uf;
+        }
+
+        $dataPub = substr((string)($it['data_publicacao_pncp'] ?? ''), 0, 10);
+        $prazoFim = substr((string)($it['data_fim_vigencia'] ?? ''), 0, 10);
+        $prazoTxt = '';
+        if (preg_match('~^(\d{4})-(\d{2})-(\d{2})$~', $prazoFim, $m)) {
+            $prazoTxt = $m[3] . '/' . $m[2] . '/' . $m[1];
+        }
+
+        $itemUrl = trim((string)($it['item_url'] ?? ''));
+        $link = $itemUrl !== '' ? ('https://pncp.gov.br/app' . $itemUrl) : 'https://pncp.gov.br/app/editais?q=leiloeiro&status=recebendo_proposta&pagina=1&ufs=RR';
+        $mod = trim((string)($it['modalidade_licitacao_nome'] ?? 'Credenciamento'));
+        $num = trim((string)($it['numero_controle_pncp'] ?? ($it['title'] ?? '')));
+        $desc = trim(preg_replace('/\s+/', ' ', (string)($it['description'] ?? '')));
+
+        $itens[] = [
+            'orgao'           => $orgao !== '' ? $orgao : 'Órgão PNCP (RR)',
+            'data_publicacao' => $dataPub,
+            'tipo'            => 'PNCP - ' . $mod,
+            'numero'          => $num,
+            'prazo_inscricao' => $prazoTxt,
+            'requisitos'      => trim((string)($it['amparo_legal_nome'] ?? 'Credenciamento aberto no PNCP (recebendo propostas).')),
+            'link'            => $link,
+            'link_pdf'        => '',
+            'resumo'          => $desc,
+            'retificacao'     => 0,
+            'prazo_fim'       => $prazoFim,
+        ];
+    }
+    return $itens;
+}
+
 function alSalvarItem($item, $categoria, $fonte_oficial = false) {
     $prazo_fim = trim((string)($item['prazo_fim'] ?? ''));
     if (!preg_match('~^\d{4}-\d{2}-\d{2}$~', $prazo_fim)) $prazo_fim = alPrazoFim($item['prazo_inscricao'] ?? '');
@@ -845,7 +912,7 @@ function alSalvarItem($item, $categoria, $fonte_oficial = false) {
  */
 function alVerificarFontes() {
     $achados = []; $erros = [];
-    foreach ([['Receita/SLE', 'alSleLeiloesRR'], ['PNCP', 'alPncpLeiloeirosRR'], ['TJRR Credenciamento', 'alTjrrCredenciamentosAbertos']] as [$nome, $fn]) {
+    foreach ([['Receita/SLE', 'alSleLeiloesRR'], ['PNCP', 'alPncpLeiloeirosRR'], ['PNCP Abertos', 'alPncpBuscaAbertosRR'], ['TJRR Credenciamento', 'alTjrrCredenciamentosAbertos']] as [$nome, $fn]) {
         try {
             foreach ($fn() as $item) {
                 // vencido entra no banco (guarda o hash) mas nao vira alerta
